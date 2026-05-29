@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>Primordium — life, from almost nothing</title>
+  <meta name="description" content="A WebGPU artificial-life sandbox. Thousands of particles, one tiny rule each, and life emerges — cells, chasers, membranes. Discover a universe, share the link." />
+  <meta name="theme-color" content="#05060A" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23050608'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='%2319e3ff'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%2319e3ff' stroke-opacity='.35' stroke-width='1.5'/%3E%3C/svg%3E" />
+
+  <meta property="og:title" content="Primordium — life, from almost nothing" />
+  <meta property="og:description" content="Watch lifelike structure self-organize from simple rules, live in your browser. WebGPU." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="./og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Primordium" />
+  <meta name="twitter:description" content="A WebGPU artificial-life sandbox — discover a universe, share the link." />
+  <meta name="twitter:image" content="./og-image.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="c" role="img" aria-label="Particle life simulation"></canvas>
+
+  <div id="pm-fallback" hidden>
+    <div class="pm-fallback-card">
+      <h1>Primordium</h1>
+      <p class="pm-fallback-tag">life, from almost nothing</p>
+      <p class="pm-fallback-msg"></p>
+      <div class="pm-fallback-links">
+        <a href="https://www.google.com/chrome/">Get Chrome</a>
+        <a href="https://caniuse.com/webgpu">WebGPU support</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Primordium is a dependency-free static site. These are dev-only artifacts.
+node_modules/
+.DS_Store
+*.log
+.cache/
+dist/
+.playwright/
+verify-shots/
+
+# dev tooling only — the deployed site is pure static
+package.json
+package-lock.json
+*.mjs
+.claude/
