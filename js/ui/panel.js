@@ -45,8 +45,10 @@ export function initPanel(app) {
   });
   panel.appendChild(row);
 
-  // Presets popover (anchored above the row)
+  // Presets popover (anchored above the row). It lives inside the Presets button,
+  // so stop clicks inside it from bubbling to the button's open/close toggle.
   const presetPop = el('div', 'pm-pop');
+  presetPop.addEventListener('click', (e) => e.stopPropagation());
   PRESETS.forEach((p) => {
     const b = el('button', 'pm-pop-item', p.name);
     b.addEventListener('click', () => {

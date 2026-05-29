@@ -172,9 +172,8 @@ html, body {
   bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   z-index: 14;
   width: min(330px, calc(100vw - 36px));
-  max-height: calc(100dvh - 36px); /* never taller than the viewport */
-  overflow-y: auto; /* scroll the drawer on short screens instead of clipping */
-  overscroll-behavior: contain; /* don't bubble scroll to the canvas */
+  /* NOTE: no overflow here — the presets popover renders above the panel and must
+     not be clipped. Short-screen scrolling lives on .pm-drawer instead. */
   border-radius: var(--r);
   border: 1px solid var(--border);
   background: var(--glass-strong);
@@ -251,7 +250,15 @@ html, body {
   padding: 0 14px;
   transition: max-height 0.34s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s, padding 0.34s;
 }
-.pm-panel.pm-tuned .pm-drawer { max-height: 640px; opacity: 1; padding: 4px 14px 14px; }
+/* When open, the drawer scrolls internally on short screens (the panel itself has
+   no overflow, so the presets popover above the row is never clipped). */
+.pm-panel.pm-tuned .pm-drawer {
+  max-height: min(640px, 72dvh);
+  opacity: 1;
+  padding: 4px 14px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 
 .pm-group { padding-top: 12px; }
 .pm-group-title {
