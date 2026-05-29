@@ -49,8 +49,8 @@ export function initChrome(app) {
   if (!localStorage.getItem(hintKey)) {
     hint = el('div', 'pm-hint');
     hint.innerHTML = (evolveLanding
-      ? `You are <b>not</b> steering this. Each dot is born, eats, breeds a slightly-mutated
-         child, then dies. <b>Brighter dots are bolder eaters</b> — watch which traits win.`
+      ? `You are <b>not</b> steering this — dots are born, eat, breed a mutated child, then die.
+         <b>Brighter = bolder.</b> &nbsp;·&nbsp; <b>Click &amp; hold</b> the soup to drop food.`
       : `Every dot follows one rule about who to chase and who to flee.
          <b>Drag</b> to stir it &nbsp;·&nbsp; <b>Randomize</b> to discover a new world.`)
       + `<button class="pm-hint-x" aria-label="Dismiss">×</button>`;

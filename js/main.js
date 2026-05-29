@@ -331,15 +331,28 @@ async function main() {
     state.mouse[0] = clamp((e.clientX - r.left) / r.width, 0, 1);
     state.mouse[1] = clamp((e.clientY - r.top) / r.height, 0, 1);
   }
-  canvas.addEventListener('pointermove', pointerXY);
+  // a ring that follows the cursor while feeding (Evolve), so it reads as "drop food"
+  const feedRing = document.createElement('div');
+  feedRing.className = 'pm-feedring';
+  document.body.appendChild(feedRing);
+  const moveRing = (e) => { feedRing.style.left = `${e.clientX}px`; feedRing.style.top = `${e.clientY}px`; };
+
+  canvas.addEventListener('pointermove', (e) => {
+    pointerXY(e);
+    if (state.mouseButton !== 0 && isEvolve()) moveRing(e);
+  });
   canvas.addEventListener('pointerdown', (e) => {
     pointerXY(e);
     // Evolve: drag drops food (+1). Sandbox: push (+1) / pull with shift or right (-1).
     state.mouseButton = isEvolve() ? 1 : (e.shiftKey || e.button === 2 ? -1 : 1);
     canvas.setPointerCapture(e.pointerId);
     canvas.classList.add('pm-grabbing');
+    if (isEvolve()) moveRing(e); // position now; the frame loop toggles visibility
   });
-  const release = () => { state.mouseButton = 0; canvas.classList.remove('pm-grabbing'); };
+  const release = () => {
+    state.mouseButton = 0;
+    canvas.classList.remove('pm-grabbing');
+  };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -400,6 +413,7 @@ async function main() {
 
     // pointer: Drop Food in evolve (reuse mouse uniform), push/pull in sandbox
     const food = evolving && state.mouseButton !== 0;
+    feedRing.classList.toggle('pm-feedring-on', food); // ring reflects the shader's food state
     const meteor = now < meteorUntil;
     packParams(params.f32, params.u32, {
       dt: state.dt, rMax: state.rMax, beta: state.beta,
