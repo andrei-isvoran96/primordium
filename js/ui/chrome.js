@@ -21,7 +21,7 @@ export function initChrome(app) {
   const nameText = nameChip.querySelector('.pm-name-text');
 
   // Title flash (center) — auto-removes
-  const title = el('div', 'pm-title' + (reduced ? ' pm-reduced' : ''));
+  const title = el('div', 'pm-title');
   title.innerHTML = `<h1>Primordium</h1><p>life, from almost nothing</p>`;
   document.body.appendChild(title);
   setTimeout(() => title.classList.add('pm-title-out'), reduced ? 1200 : 2600);

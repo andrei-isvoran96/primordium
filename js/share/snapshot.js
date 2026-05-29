@@ -19,30 +19,33 @@ export function makeReadback(device, width, height) {
 }
 
 export async function savePng(rb, format, name) {
-  await rb.buffer.mapAsync(GPUMapMode.READ);
-  const src = new Uint8Array(rb.buffer.getMappedRange());
   const { width, height, bytesPerRow } = rb;
   const out = new Uint8ClampedArray(width * height * 4);
-  const swap = format.startsWith('bgra'); // swapchain is usually BGRA
-  for (let y = 0; y < height; y++) {
-    const row = y * bytesPerRow;
-    for (let x = 0; x < width; x++) {
-      const s = row + x * 4;
-      const d = (y * width + x) * 4;
-      if (swap) {
-        out[d] = src[s + 2];
-        out[d + 1] = src[s + 1];
-        out[d + 2] = src[s];
-      } else {
-        out[d] = src[s];
-        out[d + 1] = src[s + 1];
-        out[d + 2] = src[s + 2];
+  try {
+    await rb.buffer.mapAsync(GPUMapMode.READ);
+    const src = new Uint8Array(rb.buffer.getMappedRange());
+    const swap = format.startsWith('bgra'); // swapchain is usually BGRA
+    for (let y = 0; y < height; y++) {
+      const row = y * bytesPerRow;
+      for (let x = 0; x < width; x++) {
+        const s = row + x * 4;
+        const d = (y * width + x) * 4;
+        if (swap) {
+          out[d] = src[s + 2];
+          out[d + 1] = src[s + 1];
+          out[d + 2] = src[s];
+        } else {
+          out[d] = src[s];
+          out[d + 1] = src[s + 1];
+          out[d + 2] = src[s + 2];
+        }
+        out[d + 3] = 255;
       }
-      out[d + 3] = 255;
     }
+    rb.buffer.unmap();
+  } finally {
+    rb.buffer.destroy(); // always release, even if mapAsync rejected (device lost)
   }
-  rb.buffer.unmap();
-  rb.buffer.destroy();
 
   const canvas = document.createElement('canvas');
   canvas.width = width;

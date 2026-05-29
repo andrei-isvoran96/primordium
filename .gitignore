@@ -12,3 +12,6 @@ package.json
 package-lock.json
 *.mjs
 .claude/
+
+# conversation export — never publish
+session.md

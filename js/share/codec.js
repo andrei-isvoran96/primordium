@@ -47,7 +47,9 @@ export function decode(str) {
     const b = fromB64Url(str);
     if (b[0] !== VERSION) return null;
     const K = b[1];
-    if (K < 2 || K > 8 || b.length < 12 + K * K) return null;
+    // K is restricted to the range the UI can actually represent (Species 3..7);
+    // reject anything else so a crafted/legacy link falls back to defaults.
+    if (K < 3 || K > 7 || b.length < 12 + K * K) return null;
     const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
     const A = [];
     let o = 12;
