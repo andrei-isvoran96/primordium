@@ -2,11 +2,19 @@
 
 **Life, from almost nothing.**
 
-A WebGPU artificial-life sandbox. Thousands of glowing particles obey one tiny rule —
-an asymmetric attraction matrix between a handful of "species" — and from that, cells,
-membranes, chasers, snakes and self-replicating creatures spontaneously emerge.
+A WebGPU artificial-life sandbox with two modes:
 
-No physics engine. No AI. No assets. Just simple rules → life.
+- **Sandbox** — thousands of glowing particles obey one tiny rule (an asymmetric
+  attraction matrix between a handful of "species") and from that, cells, membranes,
+  chasers and snakes spontaneously emerge.
+- **Evolve** — the particles come alive. Chasing becomes *eating* (predators gain
+  energy, prey die); well-fed dots breed a slightly-mutated child, the starving die.
+  With **no human steering**, predator–prey cycles and natural selection emerge — you
+  watch the population boom and crash and the average "boldness" gene drift over
+  minutes, tracked live on a population graph.
+
+No physics engine. No AI. No assets. Just simple rules → life. All simulation and
+rendering runs in WebGPU compute/render shaders.
 
 ## Live
 
@@ -25,9 +33,11 @@ It's a fully static site — drop it on GitHub Pages or Cloudflare Pages, no bac
 
 ## Controls
 
-- **Mouse / touch** — poke the soup (attract / repel).
+- **Top pill** — switch **Sandbox ⟷ Evolve** (or press `E`).
+- **Mouse / touch** — Sandbox: stir the soup (Shift to pull). Evolve: drop food.
 - Floating panel — randomize, mutate, presets, species count, speed/force/friction,
   palette, pause, share permalink, snapshot PNG.
+- `R` new world · `M` mutate · `Space` pause · `S` snapshot · `C` copy link · `?` help.
 
 ## Tech
 

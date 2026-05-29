@@ -1,9 +1,18 @@
 // GPU buffers and the CPU-side packing of the params uniform. The byte layout
 // here MUST match the WGSL structs in shaders.js exactly.
-import { mulberry32 } from '../sim/model.js';
+import { mulberry32, EVOLVE_DEFAULTS } from '../sim/model.js';
 
-export const PARTICLE_STRIDE = 32; // bytes: pos(8) vel(8) kind(4) age(4) pad(8)
-export const PARAMS_SIZE = 448; // bytes
+// pos(8) vel(8) kind(4) energy(4) gene(4) seed(4). The last 12 bytes were age+pad
+// in the original sandbox; Evolve mode reuses them (alive iff energy > 0).
+export const PARTICLE_STRIDE = 32;
+export const PARAMS_SIZE = 512; // bytes
+
+// integer hash for deterministic, non-striped per-particle RNG seeds
+function pcgHash(i) {
+  let h = Math.imul(i ^ (i >>> 16), 0x45d9f3b);
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+  return (h ^ (h >>> 16)) >>> 0;
+}
 
 // Seed a fresh particle buffer. `mode: 'bigbang'` packs everything into a tight
 // cluster at the centre so it explodes outward; otherwise positions are uniform.
@@ -34,9 +43,9 @@ export function makeParticleBuffer(device, { count, K, seed, mode = 'uniform' })
     f[b + 2] = 0; // vel.x
     f[b + 3] = 0; // vel.y
     u[b + 4] = i % K; // kind — evenly split across species
-    f[b + 5] = 0; // age
-    f[b + 6] = 0; // pad
-    f[b + 7] = 0;
+    f[b + 5] = EVOLVE_DEFAULTS.eInit; // energy (ignored by Sandbox shaders)
+    f[b + 6] = Math.max(0, Math.min(1, 0.5 + (rng() * 2 - 1) * 0.12)); // gene
+    u[b + 7] = pcgHash(i) | 1; // seed (nonzero)
   }
   buf.unmap();
   if (buf.size !== count * PARTICLE_STRIDE) throw new Error('particle stride mismatch');
@@ -91,4 +100,12 @@ export function packParams(f, u, p) {
   for (let n = 0; n < 64; n++) f[48 + n] = 0;
   for (let i = 0; i < K; i++)
     for (let j = 0; j < K; j++) f[48 + i * K + j] = p.A[i][j];
+
+  // evolve scalar block at float word 112 (byte 448). Ignored when mode == 0.
+  const e = p.evolve;
+  f[112] = e.S0;        f[113] = e.Nstar;       f[114] = e.Fmax;  f[115] = e.rEat;
+  f[116] = e.M0;        f[117] = e.Mv;          f[118] = e.Mg;    f[119] = e.Aeat;
+  f[120] = e.eRepro;    f[121] = e.eBirth;      f[122] = e.eMax;  f[123] = e.geneSigma;
+  f[124] = e.speciesFlipP; f[125] = e.birthJitter;
+  u[126] = p.mode;      u[127] = p.frameCount;
 }

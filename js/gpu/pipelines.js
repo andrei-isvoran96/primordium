@@ -1,19 +1,24 @@
 // All bind-group layouts and pipelines. Particles live in one storage buffer,
 // bound read_write in the compute passes and read-only in the vertex stage.
-import { SIM_WGSL, SPRITE_WGSL, FULLSCREEN_WGSL } from './shaders.js';
+import { SIM_WGSL, EVOLVE_WGSL, SPRITE_WGSL, FULLSCREEN_WGSL } from './shaders.js';
 
 const TRAIL_FORMAT = 'rgba16float';
 
 export function createPipelines(device, swapFormat) {
   const sim = device.createShaderModule({ code: SIM_WGSL, label: 'sim' });
+  const evolve = device.createShaderModule({ code: EVOLVE_WGSL, label: 'evolve' });
   const sprite = device.createShaderModule({ code: SPRITE_WGSL, label: 'sprite' });
   const full = device.createShaderModule({ code: FULLSCREEN_WGSL, label: 'fullscreen' });
 
+  // One layout for every compute pass. Sandbox shaders use bindings 0-1; Evolve
+  // shaders additionally use 2 (energy-delta scratch) and 3 (atomic stats).
   const computeBGL = device.createBindGroupLayout({
     label: 'computeBGL',
     entries: [
       { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
       { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
+      { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
+      { binding: 3, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
     ],
   });
   const renderBGL = device.createBindGroupLayout({
@@ -51,6 +56,13 @@ export function createPipelines(device, swapFormat) {
     compute: { module: sim, entryPoint: 'integrate' },
   });
 
+  const mkCompute = (label, entryPoint) =>
+    device.createComputePipeline({ label, layout: computePL, compute: { module: evolve, entryPoint } });
+  const sensePipeline = mkCompute('senseAndForce', 'senseAndForce');
+  const evolveIntPipeline = mkCompute('evolveIntegrate', 'evolveIntegrate');
+  const reproducePipeline = mkCompute('reproduce', 'reproduce');
+  const seedLifePipeline = mkCompute('seedLife', 'seedLife');
+
   const additive = {
     color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
     alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
@@ -87,7 +99,9 @@ export function createPipelines(device, swapFormat) {
   const sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
 
   return {
-    velPipeline, intPipeline, spritePipeline, fadePipeline, blitPipeline,
+    velPipeline, intPipeline,
+    sensePipeline, evolveIntPipeline, reproducePipeline, seedLifePipeline,
+    spritePipeline, fadePipeline, blitPipeline,
     computeBGL, renderBGL, blitBGL, sampler, trailFormat: TRAIL_FORMAT,
   };
 }

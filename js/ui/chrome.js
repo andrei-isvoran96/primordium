@@ -20,6 +20,20 @@ export function initChrome(app) {
   document.body.appendChild(nameChip);
   const nameText = nameChip.querySelector('.pm-name-text');
 
+  // Mode toggle pill (top-center): Sandbox <-> Evolve
+  const modePill = el('div', 'pm-modepill');
+  modePill.innerHTML = `
+    <button class="pm-mode-seg" data-mode="sandbox">◇ Sandbox</button>
+    <button class="pm-mode-seg" data-mode="evolve">✦ Evolve</button>`;
+  document.body.appendChild(modePill);
+  modePill.querySelectorAll('.pm-mode-seg').forEach((b) =>
+    b.addEventListener('click', () => app.setMode(b.dataset.mode)));
+  function setEvolve(on) {
+    modePill.querySelectorAll('.pm-mode-seg').forEach((b) =>
+      b.classList.toggle('pm-mode-on', (b.dataset.mode === 'evolve') === on));
+    document.body.classList.toggle('pm-evolving', on);
+  }
+
   // Title flash (center) — auto-removes
   const title = el('div', 'pm-title');
   title.innerHTML = `<h1>Primordium</h1><p>life, from almost nothing</p>`;
@@ -27,18 +41,24 @@ export function initChrome(app) {
   setTimeout(() => title.classList.add('pm-title-out'), reduced ? 1200 : 2600);
   setTimeout(() => title.remove(), reduced ? 1600 : 3800);
 
-  // One-line explainer pill (bottom-center), dismissible & remembered
+  // One-line explainer pill (bottom-center), dismissible & remembered.
+  // Text depends on the mode the visitor lands in.
+  const evolveLanding = app.state.mode === 'evolve';
+  const hintKey = evolveLanding ? 'primordium_seen_evolve' : 'primordium_seen_intro';
   let hint = null;
-  if (!localStorage.getItem('primordium_seen_intro')) {
+  if (!localStorage.getItem(hintKey)) {
     hint = el('div', 'pm-hint');
-    hint.innerHTML = `Every dot follows one rule about who to chase and who to flee.
-      <b>Drag</b> to stir it &nbsp;·&nbsp; <b>Randomize</b> to discover a new world.
-      <button class="pm-hint-x" aria-label="Dismiss">×</button>`;
+    hint.innerHTML = (evolveLanding
+      ? `You are <b>not</b> steering this. Each dot is born, eats, breeds a slightly-mutated
+         child, then dies. <b>Brighter dots are bolder eaters</b> — watch which traits win.`
+      : `Every dot follows one rule about who to chase and who to flee.
+         <b>Drag</b> to stir it &nbsp;·&nbsp; <b>Randomize</b> to discover a new world.`)
+      + `<button class="pm-hint-x" aria-label="Dismiss">×</button>`;
     document.body.appendChild(hint);
     const dismiss = () => {
       if (!hint) return;
       hint.classList.add('pm-hint-out');
-      localStorage.setItem('primordium_seen_intro', '1');
+      localStorage.setItem(hintKey, '1');
       setTimeout(() => hint && hint.remove(), 400);
       hint = null;
     };
@@ -60,15 +80,20 @@ export function initChrome(app) {
   help.innerHTML = `
     <div class="pm-help-card">
       <h2>Primordium</h2>
-      <p>Thousands of particles, a few species, one tiny rule each about attraction
-         and repulsion. Everything you see — cells, chasers, membranes — emerges.</p>
+      <p><b>Sandbox</b> — thousands of particles, a few species, one tiny rule each about
+         attraction and repulsion. Cells, chasers and membranes emerge from the rules alone.</p>
+      <p><b>Evolve</b> — now the particles are alive. Chasing becomes <i>eating</i>; well-fed
+         dots breed a slightly-mutated child, the starving die. Brightness = a creature's
+         "boldness" gene; bold eats more but burns more. No one steers it — watch selection
+         pick winners as the world swings between feast and famine.</p>
       <dl>
-        <dt>Drag</dt><dd>stir the soup (hold Shift to pull instead of push)</dd>
-        <dt>R</dt><dd>randomize a new universe</dd>
-        <dt>M</dt><dd>mutate the current one</dd>
+        <dt>E</dt><dd>switch Sandbox ⟷ Evolve</dd>
+        <dt>Drag</dt><dd>Sandbox: stir (Shift to pull) &nbsp;·&nbsp; Evolve: drop food</dd>
+        <dt>R</dt><dd>a new world</dd>
+        <dt>M</dt><dd>mutate (Sandbox)</dd>
         <dt>Space</dt><dd>pause / resume</dd>
-        <dt>S</dt><dd>save a PNG &nbsp;·&nbsp; <dt>C</dt><dd>copy share link</dd>
-        <dt>F</dt><dd>toggle counter &nbsp;·&nbsp; <dt>?</dt><dd>this help</dd>
+        <dt>S</dt><dd>save PNG &nbsp;·&nbsp; <dt>C</dt><dd>copy link</dd>
+        <dt>F</dt><dd>counter &nbsp;·&nbsp; <dt>?</dt><dd>this help</dd>
       </dl>
       <button class="pm-help-close">Got it</button>
     </div>`;
@@ -94,14 +119,19 @@ export function initChrome(app) {
       counter.classList.toggle('pm-counter-on', counterOn);
     },
     toggleHelp,
-    toast(msg) {
+    setEvolve,
+    toast(msg, accent) {
       const t = el('div', 'pm-toast', msg);
+      if (accent) {
+        t.classList.add('pm-toast-accent');
+        t.style.setProperty('--toast-accent', accent);
+      }
       toasts.appendChild(t);
       requestAnimationFrame(() => t.classList.add('pm-toast-in'));
       setTimeout(() => {
         t.classList.remove('pm-toast-in');
         setTimeout(() => t.remove(), 300);
-      }, 2200);
+      }, 2600);
     },
   };
 }

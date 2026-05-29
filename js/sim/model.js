@@ -23,6 +23,35 @@ export const DEFAULTS = {
   paletteIndex: 0,
 };
 
+// Evolve-mode ecosystem parameters (see the design spec). The gene is "aggression":
+// linear feeding benefit, quadratic cost -> an interior optimum that moves with the
+// environment, so selection produces visible reversing sweeps. Invariant asserted at
+// startup: eBirth <= eRepro <= eMax (else reproduction can never trigger).
+// Tuned empirically against the headless 75s harness (verify-evolve.mjs): the
+// failure mode is a population pinned at the slot cap with the gene marching to
+// 1.0. The fix is density-limited ambient as the real energy base (Nstar set for
+// the actual ~126-neighbour density at cap so carrying capacity lands well below
+// the cap) plus rare, low-energy births so reproduction isn't a free-energy pump.
+export const EVOLVE_DEFAULTS = {
+  S0: 16,          // peak ambient "sunlight" energy/sec
+  Nstar: 60,       // ambient hits 0 at ~60 neighbours -> carrying capacity ~half the slots
+  Fmax: 6,         // peak feeding rate per prey (lower -> slower, less winner-take-all)
+  rEat: 0.06,      // feeding radius (< rMax so you must close in)
+  M0: 6,           // basal metabolism (S0 > M0 guarantees a lone survivor -> no extinction)
+  Mv: 1.5,         // movement tax (quadratic in speed)
+  Mg: 12,          // gene tax (quadratic in gene) -> steep tradeoff, interior optimum
+  Aeat: 0.5,       // attraction threshold above which i can eat j
+  eRepro: 130,     // high threshold -> only well-fed lineages breed (paces growth)
+  eBirth: 18,      // low newborn energy -> births aren't a free-energy pump
+  eMax: 150,       // energy cap (can't hoard)
+  eInit: 45,       // starting energy for the seeded population
+  geneSigma: 0.05, // gaussian gene mutation per birth
+  speciesFlipP: 0.02, // rare color macro-mutation (RPS rescue)
+  birthJitter: 0.004, // child spawn offset
+  foodRadius: 0.13,   // "Drop Food" radius (reuses mouse uniform words in Evolve)
+  foodStrength: 80,   // "Drop Food" energy/sec at the cursor
+};
+
 // Deterministic PRNG so a given seed reproduces the exact same universe,
 // including initial particle positions — that is what makes shared links work.
 export function mulberry32(seed) {
@@ -67,6 +96,20 @@ export function mutate(A, rng, sigma = 0.15) {
   for (let i = 0; i < K; i++)
     for (let j = 0; j < K; j++) B[i][j] = clamp1(A[i][j] + gaussian(rng) * sigma);
   return B;
+}
+
+// The cyclic predator-prey backbone for Evolve mode: i eats i+1 (attraction 0.9,
+// clears Aeat=0.5) and flees i-1 (-0.6, does not). Rock-paper-scissors keeps every
+// species in check via negative frequency-dependence -> coexistence, no monoculture.
+export function evolveMatrix(K, rng) {
+  const A = zeros(K);
+  for (let i = 0; i < K; i++) {
+    for (let j = 0; j < K; j++) A[i][j] = (rng() * 2 - 1) * 0.15;
+    A[i][i] = -0.1;
+    A[i][(i + 1) % K] = 0.9;
+    A[i][(i - 1 + K) % K] = -0.6;
+  }
+  return A;
 }
 
 // Curated preset generators. Each reliably produces a recognisable kind of life.
